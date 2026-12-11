@@ -1,0 +1,14 @@
+{
+  "indexes": [
+    { "collectionGroup": "auditPembayaran", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "jenis", "order": "ASCENDING" }, { "fieldPath": "waktu", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "auditPembayaran", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "rumahId", "order": "ASCENDING" }, { "fieldPath": "waktu", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "auditPembayaran", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "periode", "order": "ASCENDING" }, { "fieldPath": "waktu", "order": "DESCENDING" }
+    ] }
+  ],
+  "fieldOverrides": []
+}

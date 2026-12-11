@@ -1,0 +1,19 @@
+{
+  "name": "jimpitan-online",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter=tap tests/period.test.js tests/firebase-emulator.test.js tests/audit.test.js tests/essential-fixes.test.js",
+    "test:regression": "powershell.exe -NoProfile -File scripts/audit-11a/regression.ps1",
+    "test:rules": "powershell.exe -NoProfile -File scripts/audit-11a/regression.ps1 -Suite rules",
+    "test:payments": "powershell.exe -NoProfile -File scripts/audit-11a/regression.ps1 -Suite payments",
+    "test:audit": "powershell.exe -NoProfile -File scripts/audit-11a/regression.ps1 -Suite audit",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-jimpitan",
+    "seed:demo": "node scripts/seed-demo.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.38.1"
+  }
+}

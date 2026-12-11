@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function active() {
+      return request.auth != null && profile().aktif == true
+        && profile().role in ['admin', 'petugas'];
+    }
+    function admin() {
+      return active() && profile().role == 'admin';
+    }
+    function text(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+    function code(value) {
+      return value is string && value.matches('^[A-Z][A-Z0-9]{2,15}$');
+    }
+    function sunday(value) {
+      return value is string && value.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && sundayParts(value.split('-'));
+    }
+    function sundayParts(parts) {
+      let y = int(parts[0]);
+      let m = int(parts[1]);
+      let d = int(parts[2]);
+      let t = timestamp.date(y, m, d);
+      return t.year() == y && t.month() == m && t.day() == d && t.dayOfWeek() == 7
+        && t <= request.time + duration.value(7, 'h');
+    }
+
+    match /users/{uid} {
+      function officer(data) {
+        return data.keys().hasAll(['nama', 'role', 'aktif'])
+          && data.keys().hasOnly(['nama', 'role', 'aktif'])
+          && text(data.nama, 80) && data.role == 'petugas' && data.aktif is bool;
+      }
+      allow get: if admin() || (active() && uid == request.auth.uid);
+      allow list: if admin();
+      // Admin pertama dibuat lewat Console. Klien tidak bisa menambah admin.
+      allow create: if admin() && officer(request.resource.data);
+      allow update: if admin() && resource.data.role == 'petugas' && officer(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /rumah/{id} {
+      function validHouse(data) {
+        let fields = ['kode', 'namaKK', 'alamat', 'aktif', 'periodeMulai'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && code(id) && data.kode == id && text(data.namaKK, 100)
+          && text(data.alamat, 200) && data.aktif is bool && sunday(data.periodeMulai);
+      }
+      allow get, list: if active();
+      allow create, update: if admin() && validHouse(request.resource.data);
+      allow delete: if false;
+    }
+
+    function paymentFields() {
+      return ['rumahId', 'periode', 'nominal', 'petugasId', 'status',
+        'dibatalkanOleh', 'dibatalkanPada', 'catatan', 'dibuatPada'];
+    }
+    function canonicalFields(data) {
+      let fields = paymentFields().concat(['auditTerakhirId']);
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+    function paymentSnapshot(data) {
+      return { 'rumahId': data.rumahId, 'periode': data.periode, 'nominal': data.nominal,
+        'petugasId': data.petugasId, 'status': data.status, 'dibatalkanOleh': data.dibatalkanOleh,
+        'dibatalkanPada': data.dibatalkanPada, 'catatan': data.catatan, 'dibuatPada': data.dibuatPada };
+    }
+    function validSnapshot(data) {
+      return data is map && data.keys().hasAll(paymentFields()) && data.keys().hasOnly(paymentFields())
+        && data.rumahId is string && data.periode is string && data.nominal is int
+        && data.petugasId is string && data.catatan is string && data.dibuatPada is timestamp
+        && ((data.status == 'valid' && data.dibatalkanOleh == null && data.dibatalkanPada == null)
+          || (data.status == 'batal' && data.dibatalkanOleh is string && data.dibatalkanPada is timestamp));
+    }
+    function activityId(id) {
+      return id is string && id.matches('^[A-Za-z0-9]{20}$');
+    }
+    function auditPath(id) {
+      return /databases/$(database)/documents/auditPembayaran/$(id);
+    }
+    function paymentPath(id) {
+      return /databases/$(database)/documents/pembayaran/$(id);
+    }
+    function validAudit(log, auditId, paymentId, before, after, kind) {
+      let fields = ['aktivitasId', 'pembayaranId', 'rumahId', 'periode', 'jenis',
+        'aktorUid', 'waktu', 'sebelum', 'sesudah'];
+      return log.keys().hasAll(fields) && log.keys().hasOnly(fields)
+        && log.aktivitasId == auditId && log.pembayaranId == paymentId
+        && log.rumahId == after.rumahId && log.periode == after.periode && log.jenis == kind
+        && log.aktorUid == request.auth.uid && log.waktu is timestamp && log.waktu == request.time
+        && (before == null ? log.sebelum == null
+          : validSnapshot(log.sebelum) && log.sebelum == paymentSnapshot(before))
+        && validSnapshot(log.sesudah) && log.sesudah == paymentSnapshot(after);
+    }
+    function pairedAudit(paymentId, before, after, kind) {
+      let id = after.auditTerakhirId;
+      return activityId(id) && (before == null || before.get('auditTerakhirId', null) != id)
+        && !exists(auditPath(id)) && validAudit(getAfter(auditPath(id)).data, id, paymentId, before, after, kind);
+    }
+
+    match /pembayaran/{id} {
+      function eligibleHouse(data) {
+        let house = get(/databases/$(database)/documents/rumah/$(data.rumahId)).data;
+        return house.aktif == true && data.periode >= house.periodeMulai;
+      }
+      function newPayment(data) {
+        return canonicalFields(data)
+          && code(data.rumahId) && sunday(data.periode)
+          && id == data.rumahId + '_' + data.periode && eligibleHouse(data)
+          && data.nominal is int && data.nominal > 0 && data.nominal <= 1000000000
+          && data.petugasId == request.auth.uid && data.status == 'valid'
+          && data.dibatalkanOleh == null && data.dibatalkanPada == null
+          && data.catatan is string && data.catatan.size() <= 300
+          && data.dibuatPada == request.time;
+      }
+      function cancel() {
+        let data = request.resource.data;
+        return canonicalFields(data) && resource.data.status == 'valid'
+          && (resource.data.petugasId == request.auth.uid || admin())
+          && data.diff(resource.data).affectedKeys().hasOnly(['status', 'dibatalkanOleh', 'dibatalkanPada', 'auditTerakhirId'])
+          && data.status == 'batal' && data.dibatalkanOleh == request.auth.uid
+          && data.dibatalkanPada == request.time;
+      }
+      allow get: if active();
+      allow list: if active() && (admin() || resource.data.petugasId == request.auth.uid);
+      allow create: if active() && newPayment(request.resource.data)
+        && pairedAudit(id, null, request.resource.data, 'dibuat');
+      allow update: if active() && ((cancel()
+        && pairedAudit(id, resource.data, request.resource.data, 'dibatalkan'))
+        || (resource.data.status == 'batal' && newPayment(request.resource.data)
+          && pairedAudit(id, resource.data, request.resource.data, 'dicatat_ulang')));
+      allow delete: if false;
+    }
+
+    match /auditPembayaran/{id} {
+      function linkedPayment(data) {
+        let path = paymentPath(data.pembayaranId);
+        return getAfter(path).data.auditTerakhirId == id
+          && (!exists(path) || get(path).data.get('auditTerakhirId', null) != id);
+      }
+      // A changed pointer requires a payment write, whose rules validate the entire log.
+      allow create: if active() && activityId(id)
+        && request.resource.data.pembayaranId is string
+        && request.resource.data.pembayaranId.matches('^[A-Z][A-Z0-9]{2,15}_20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && linkedPayment(request.resource.data);
+      allow get, list: if admin();
+      allow update, delete: if false;
+    }
+  }
+}

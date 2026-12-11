@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>Jimpitan Online</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/jimpitan.svg" type="image/svg+xml">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Jimpitan Online" hidden>
+      <div class="brand">
+        <img src="assets/jimpitan.svg" width="40" height="40" alt="">
+        <strong>Jimpitan Online</strong>
+      </div>
+      <nav id="nav" aria-label="Menu utama">
+        <button data-view="report" data-admin hidden>Rekap</button>
+        <button data-view="scan">Scan</button>
+        <button data-view="history">Riwayat</button>
+        <button id="nav-more" type="button" aria-expanded="false" aria-controls="nav-extra" hidden>Lainnya</button>
+        <div id="nav-extra">
+          <button data-view="houses" data-admin hidden>Rumah</button>
+          <button data-view="officers" data-admin hidden>Petugas</button>
+          <button data-view="audit" data-admin hidden>Audit Log</button>
+        </div>
+      </nav>
+      <div class="account">
+        <div id="identity"></div>
+        <button id="logout" class="secondary" hidden>Keluar</button>
+      </div>
+    </aside>
+    <main id="main-content">
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+      <noscript>Aktifkan JavaScript untuk menggunakan Jimpitan Online.</noscript>
+      <section id="login" class="panel login" hidden>
+      <div class="brand"><img src="assets/jimpitan.svg" width="48" height="48" alt=""><div><strong>Jimpitan Online</strong><small>Pencatatan iuran warga</small></div></div>
+      <h1>Masuk ke Jimpitan Online</h1>
+      <p class="muted">Gunakan akun admin atau petugas yang disediakan oleh pengelola.</p>
+      <div id="login-notice" class="feedback error" role="status" aria-live="polite"></div>
+      <form id="login-form" class="stack">
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Kata sandi <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Masuk</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+      <section id="scan" class="view" hidden>
+        <header class="page-heading"><h1>Scan rumah</h1><p>Ambil uang tunai terlebih dahulu, lalu catat pembayaran.</p></header>
+        <div class="panel stack">
+        <h2>1. Pilih rumah</h2>
+        <div class="actions">
+          <button id="camera-on">Buka kamera</button>
+          <button id="camera-off" class="secondary" hidden>Tutup kamera</button>
+        </div>
+        <div id="reader" hidden></div>
+        <form id="search-form" class="actions search-form">
+          <label>Cari rumah tanpa QR <input name="keyword" maxlength="100" placeholder="Contoh: A001 atau Sutrisno" required></label>
+          <button class="secondary">Cari rumah</button>
+        </form>
+        <div id="search-results" class="stack" aria-live="polite"></div>
+        </div>
+        <div id="selected" class="panel stack" hidden>
+          <header class="record-heading stack"><h2 id="selected-name" tabindex="-1"></h2>
+          <p id="selected-address" class="muted"></p>
+          <div><p id="current-period" class="muted scan-status-label"></p><p id="current-status"></p></div></header>
+          <form id="payment-form" class="stack">
+            <h3>2. Periksa periode</h3>
+            <label>Periode yang dibayar (hari Minggu, WIB)
+              <input name="periode" type="date" aria-describedby="selected-status" required>
+            </label>
+            <p id="selected-status" aria-live="polite"></p>
+            <button id="retry-payment-check" type="button" class="secondary" hidden>Coba periksa lagi</button>
+            <h3>3. Catat pembayaran</h3>
+            <label>Nominal (rupiah) <input name="nominal" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required></label>
+            <label>Catatan (opsional) <textarea name="catatan" maxlength="300" rows="2" aria-describedby="payment-note-hint"></textarea></label>
+            <p id="payment-note-hint" class="muted">Jangan masukkan informasi pribadi atau sensitif ke catatan.</p>
+            <button id="save-payment" disabled>Sudah Bayar · Simpan</button>
+          </form>
+          <h3 class="section-divider">Tunggakan sebelum minggu ini</h3>
+          <p class="muted">Pilih minggu yang dibayar untuk mengisi tanggal di atas.</p>
+          <div id="arrears" class="actions"></div>
+          <button id="more-arrears" class="secondary" hidden>Muat 12 minggu lebih lama</button>
+        </div>
+      </section>
+      <section id="history" class="view" hidden>
+        <header class="page-heading"><h1>Riwayat pembayaran</h1><p id="history-caption"></p></header>
+        <button id="reload-history" class="secondary">Muat ulang</button>
+        <div id="history-list" class="stack" aria-live="polite"></div>
+      </section>
+      <section id="report" class="view" hidden>
+        <header class="page-heading"><h1>Rekap iuran</h1><p>Ringkasan penerimaan dan pembayaran warga untuk satu periode iuran.</p></header>
+        <form id="report-form" class="panel actions">
+          <label>Pilih hari Minggu (WIB) <input name="periode" type="date" required></label>
+          <button>Tampilkan</button>
+          <button id="export" type="button" class="secondary" disabled>Unduh Excel</button>
+        </form>
+        <p id="report-summary" role="status"></p>
+        <div id="report-results" class="stack" hidden>
+          <dl class="stat-grid">
+            <div class="panel stat"><dt>Total penerimaan</dt><dd id="report-total"></dd></div>
+            <div class="panel stat"><dt>Sudah bayar</dt><dd id="report-paid" class="paid-value"></dd></div>
+            <div class="panel stat"><dt>Belum bayar</dt><dd id="report-unpaid" class="unpaid-value"></dd></div>
+          </dl>
+          <p id="report-warning" class="feedback warning" role="status" hidden></p>
+          <section class="panel stack" aria-labelledby="report-table-title">
+            <h2 id="report-table-title">Pembayaran warga</h2>
+            <p id="report-scroll-hint" class="scroll-hint muted">Geser tabel untuk melihat kolom lainnya.</p>
+            <div id="report-table" class="table-wrap" role="region" aria-labelledby="report-table-title"></div>
+          </section>
+          <section class="panel stack" aria-labelledby="officer-summary-title">
+            <h2 id="officer-summary-title">Rekap per petugas</h2>
+            <div id="officer-summary" class="table-wrap" role="region" aria-labelledby="officer-summary-title"></div>
+          </section>
+        </div>
+      </section>
+      <section id="houses" class="view" hidden>
+        <header class="page-heading"><h1>Data rumah</h1><p>Kelola rumah peserta iuran dan kode QR untuk pencatatan.</p></header>
+        <div class="management-grid">
+        <form id="house-form" class="panel stack">
+          <h2 id="house-form-title">Tambah rumah</h2>
+          <label>Kode unik <input name="kode" required pattern="[A-Z][A-Z0-9]{2,15}" maxlength="16" placeholder="A001" autocapitalize="characters"></label>
+          <label>Nama kepala keluarga <input name="namaKK" maxlength="100" required></label>
+          <label>Alamat / blok <input name="alamat" maxlength="200" required></label>
+          <label>Minggu pertama ditagih <input name="periodeMulai" type="date" required></label>
+          <label class="check"><input name="aktif" type="checkbox" checked> Rumah aktif</label>
+          <div class="actions"><button>Simpan rumah</button><button id="reset-house" class="secondary" type="button">Form baru</button></div>
+        </form>
+        <section class="stack" aria-labelledby="house-list-title">
+          <div class="section-toolbar"><h2 id="house-list-title">Daftar rumah</h2><button id="print-qr" class="secondary">Cetak semua QR</button></div>
+          <div id="house-list" class="stack" aria-live="polite"></div>
+        </section>
+        </div>
+        <div class="section-divider"><button id="seed-houses" class="secondary">Isi 10 rumah contoh</button></div>
+      </section>
+      <section id="officers" class="view" hidden>
+        <header class="page-heading"><h1>Data petugas</h1><p>Daftarkan profil dan kelola status petugas.</p></header>
+        <div class="management-grid">
+        <form id="officer-form" class="panel stack">
+          <h2>Daftarkan petugas</h2>
+          <p id="officer-uid-hint" class="muted">Buat akun di Firebase Console, lalu salin UID dari Authentication.</p>
+          <label>UID Authentication <input name="uid" required maxlength="128" spellcheck="false" aria-describedby="officer-uid-hint"></label>
+          <label>Nama petugas <input name="nama" required maxlength="80"></label>
+          <button>Daftarkan profil aktif</button>
+        </form>
+        <section class="stack" aria-labelledby="officer-list-title"><h2 id="officer-list-title">Daftar petugas</h2><div id="officer-list" class="stack" aria-live="polite"></div></section>
+        </div>
+      </section>
+      <section id="audit" class="view" aria-labelledby="audit-title" hidden>
+        <header class="page-heading"><h1 id="audit-title">Audit Log pembayaran</h1>
+        <p>Aktivitas terbaru terlebih dahulu. Nama pengguna mengikuti profil saat ini, bukan nama saat transaksi terjadi.</p></header>
+        <form id="audit-filter" class="panel stack">
+          <div class="audit-filters">
+            <label>Jenis aktivitas
+              <select name="jenis">
+                <option value="">Semua jenis</option>
+                <option value="dibuat">Dibuat</option>
+                <option value="dibatalkan">Dibatalkan</option>
+                <option value="dicatat_ulang">Dicatat ulang</option>
+              </select>
+            </label>
+            <label>Kode rumah <input name="rumahId" maxlength="16" placeholder="Contoh: A001" autocapitalize="characters"></label>
+            <label>Periode iuran (Minggu, WIB) <input name="periode" type="date"></label>
+          </div>
+          <div class="actions">
+            <button type="submit">Terapkan filter</button>
+            <button id="audit-reset" type="button" class="secondary">Reset filter</button>
+            <button id="audit-refresh" type="button" class="secondary">Muat terbaru</button>
+          </div>
+          <div id="audit-filter-error" role="alert"></div>
+        </form>
+        <p id="audit-status" class="feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <button id="audit-retry" type="button" class="secondary" hidden>Coba lagi</button>
+        <div id="audit-list" class="stack"></div>
+        <div class="actions audit-pagination" role="group" aria-label="Halaman Audit Log">
+          <button id="audit-previous" type="button" class="secondary" disabled>Sebelumnya</button>
+          <button id="audit-next" type="button" class="secondary" disabled>Berikutnya</button>
+        </div>
+      </section>
+    </div>
+    </main>
+  </div>
+  <section id="print-area" aria-hidden="true"></section>
+</body>
+</html>
