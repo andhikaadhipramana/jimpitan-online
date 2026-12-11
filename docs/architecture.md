@@ -8,27 +8,30 @@ Browser memuat `index.html`, `styles.css`, dan modul Vanilla JavaScript di `js/`
 
 Login email/password memakai Firebase Authentication. Setelah login, browser menggunakan UID dari sesi untuk membaca profil `users/<uid>` di Firestore. UID adalah identitas unik; profil berisi nama, role `admin` atau `petugas`, dan status `aktif`. Pengguna harus memiliki profil aktif untuk memakai aplikasi. Nama yang tampil mengikuti profil saat ini, bukan nama pada saat transaksi.
 
+
 ```mermaid
-flowchart LR
-    A[Admin] --> B[Browser Jimpitan Online]
-    P[Petugas] --> B
-    B -->|Login email dan password| AUTH[Firebase Authentication]
-    AUTH -->|Sesi dengan UID| B
-    subgraph DB[Cloud Firestore]
-        R[Firestore Security Rules]
-        U["users: profil dengan ID UID"]
-        H[rumah]
-        Y[pembayaran]
-        L[auditPembayaran]
-        R -->|Periksa profil pemohon| U
+graph LR
+    A["Admin"] --> B["Browser Jimpitan Online"]
+    P["Petugas"] --> B
+    B -->|"Login email dan password"| AUTH["Firebase Authentication"]
+    AUTH -->|"Sesi dengan UID"| B
+
+    subgraph Cloud_Firestore
+        R["Firestore Security Rules"]
+        U["users - Profil dan role"]
+        H["rumah"]
+        Y["pembayaran"]
+        L["auditPembayaran"]
+
+        R -->|"Periksa profil pemohon"| U
         R --> H
         R --> Y
         R --> L
-        Y ---|Satu transaksi atomik| L
+        Y --- L
     end
-    B -->|Baca profil dengan UID dan ajukan operasi data| R
-```
 
+    B -->|"Ajukan operasi data"| R
+```
 Rules merupakan bagian dari Firestore, bukan server terpisah. Di lingkungan lokal, Firebase Emulator Suite menggantikan layanan Auth dan Firestore pada diagram.
 
 ## Koleksi Firestore
@@ -48,22 +51,23 @@ Pembatasan kueri tersebut tidak berlaku untuk `get` satu dokumen pembayaran berd
 
 ## Alur dan integritas pembayaran
 
+
 ```mermaid
-flowchart TD
-    A[Petugas login] --> B[Scan QR atau cari rumah]
-    B --> C[Periksa rumah aktif dan periode Minggu WIB]
-    C --> D{Status bisa diperiksa?}
-    D -->|Tidak| E[Perbaiki pilihan atau periksa ulang]
+graph TD
+    A["Petugas login"] --> B["Scan QR atau cari rumah"]
+    B --> C["Periksa rumah aktif dan periode Minggu WIB"]
+    C --> D{"Status bisa diperiksa?"}
+    D -->|"Tidak"| E["Perbaiki pilihan atau periksa ulang"]
     E --> B
-    D -->|Ya| F{Pembayaran valid sudah ada?}
-    F -->|Ya| G[Tampilkan sudah bayar dan tolak pencatatan ganda]
-    F -->|Tidak| H[Petugas menerima uang tunai]
-    H --> I[Petugas mengirim formulir pembayaran]
-    I --> J[Baca ulang dokumen dalam transaksi]
-    J --> K{Pembayaran valid sudah ada?}
-    K -->|Ya| G
-    K -->|Tidak| L[Simpan pembayaran dan Audit Log secara atomik jika Rules mengizinkan]
-    L --> M[Tampilkan hasil pencatatan]
+    D -->|"Ya"| F{"Pembayaran valid sudah ada?"}
+    F -->|"Ya"| G["Tampilkan sudah bayar dan tolak pencatatan ganda"]
+    F -->|"Tidak"| H["Petugas menerima uang tunai"]
+    H --> I["Petugas mengirim formulir pembayaran"]
+    I --> J["Baca ulang dokumen dalam transaksi"]
+    J --> K{"Pembayaran valid sudah ada?"}
+    K -->|"Ya"| G
+    K -->|"Tidak"| L["Simpan pembayaran dan Audit Log jika Rules mengizinkan"]
+    L --> M["Tampilkan hasil pencatatan"]
 ```
 
 Aplikasi memeriksa status saat rumah atau periode dipilih dan menonaktifkan penyimpanan jika pembayaran sudah `valid` atau status belum dapat dipastikan. Bila formulir dikirim, transaksi membaca lagi ID `<kodeRumah>_<periode>` agar pembayaran yang baru saja dicatat oleh sesi lain tidak tertimpa. Jika hasil commit belum dapat dipastikan, aplikasi meminta pengguna memeriksa ulang status dan Riwayat sebelum mencoba lagi.

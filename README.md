@@ -4,7 +4,7 @@
 
 Aplikasi web untuk membantu pencatatan dan pengelolaan iuran warga menggunakan QR Code. Petugas menerima **uang tunai**; aplikasi hanya mencatat pembayaran, bukan memproses transaksi digital. QR berisi kode rumah, bukan bukti bayar.
 
-**Status:** proyek portofolio dengan data sintetis. Belum dipublikasikan ke GitHub, belum di-deploy, dan belum dinyatakan siap production. Dibangun dengan HTML, CSS, JavaScript, Firebase Authentication, dan Cloud Firestore.
+**Status:** proyek portofolio dengan data sintetis. Source code telah dipublikasikan di GitHub, telah divalidasi menggunakan Firebase Emulator Suite, dan belum dinyatakan siap production. Aplikasi belum di-deploy secara online.
 
 ## Latar belakang dan solusi
 
@@ -115,7 +115,12 @@ Demo hanya memakai data sintetis. Konfigurasi Firebase lokal diabaikan Git; jang
 
 **Prasyarat:** Node.js **24 LTS mulai 24.15.0** pada seri 24, npm, Java **21** atau versi yang kompatibel dengan emulator, browser modern, dan koneksi internet untuk instalasi dependensi serta unduhan emulator dan SDK/library dari CDN. Runner regresi yang tersedia menggunakan Windows PowerShell. Perintah di bawah menggunakan `npm.cmd` dan `npx.cmd` pada Windows.
 
-1. Setelah repositori tersedia di GitHub, salin URL clone dari menu **Code**, jalankan `git clone` dengan URL tersebut, lalu masuk ke folder proyek (`cd jimpitan-online` untuk nama folder bawaan). Untuk salinan lokal, buka terminal langsung di folder proyek.
+1. Clone repository dan masuk ke folder proyek:
+
+   ```powershell
+   git clone https://github.com/andhikaadhipramana/jimpitan-online.git
+   cd jimpitan-online
+   ```
 2. Dari folder proyek, instal dependensi terkunci:
 
    ```powershell
@@ -165,11 +170,11 @@ Validasi di emulator tidak membuktikan kesiapan production. Penggunaan Cloud buk
 | Integrasi Audit Log | 7 |
 | **Total** | **71** |
 
-Ini baseline terakhir yang dilaporkan pada **Stage 5C** (0 gagal, 0 dilewati) dengan emulator terisolasi, bukan hasil CI/CD atau pengujian ulang dokumentasi ini. Suite destruktif memakai proyek demo, port loopback terpisah, dan guard isolasi. Jangan arahkan suite ke emulator demo manual atau ke Cloud. Runner regresi telah diverifikasi pada Windows PowerShell, bukan lintas platform. Perintah per suite tersedia di [panduan pengujian lokal](docs/testing.md).
+Hasil pengujian terakhir pada **Stage 6D.1 — Clean Repository Validation** menunjukkan 71/71 pengujian lulus, 0 gagal, dan 0 dilewati. Pengujian dilakukan dari salinan repository bersih menggunakan emulator terisolasi, bukan melalui CI/CD. Quick Start serta login Admin dan Petugas juga berhasil diverifikasi. Suite destruktif memakai proyek demo, port loopback terpisah, dan guard isolasi. Jangan arahkan suite ke emulator demo manual atau ke Cloud. Runner regresi telah diverifikasi pada Windows PowerShell, bukan lintas platform. Perintah per suite tersedia di [panduan pengujian lokal](docs/testing.md).
 
 ## Struktur repository
 
-Pohon ini menampilkan bagian yang direkomendasikan untuk publikasi, bukan seluruh isi workspace.
+Berikut struktur repository publik Jimpitan Online.
 
 ```text
 .
